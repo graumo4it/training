@@ -663,44 +663,58 @@ function YouTubeLink({ query }) {
 function SetRow({ idx, set, isHold, onChange, onRemove }) {
   const num = idx + 1;
   const accent = isHold ? "#a78bfa" : T.accent;
+  const inputStyle = {
+    width: "100%", padding: "7px 6px", background: T.bg,
+    border: `1px solid ${T.border}`, borderRadius: 7,
+    color: T.text, fontSize: 14, fontWeight: 700,
+    outline: "none", textAlign: "center", minWidth: 0,
+  };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 6 }}>
       <div style={{
-        minWidth: 22, height: 22, borderRadius: "50%",
+        width: 22, height: 22, borderRadius: "50%", flexShrink: 0,
         background: accent + "20", color: accent,
         fontSize: 10, fontWeight: 700,
-        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+        display: "flex", alignItems: "center", justifyContent: "center",
       }}>{num}</div>
+
       {isHold ? (
-        <input
-          type="number" step="1" inputMode="numeric" placeholder="сек"
-          value={set.holdTime || ""}
-          onChange={e => onChange({ ...set, holdTime: e.target.value })}
-          onClick={e => e.stopPropagation()}
-          style={{ flex: 1, padding: "7px 8px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: 7, color: T.text, fontSize: 14, fontWeight: 700, outline: "none", textAlign: "center" }}
-        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <input
+            type="number" step="1" inputMode="numeric" placeholder="сек"
+            value={set.holdTime || ""}
+            onChange={e => onChange({ ...set, holdTime: e.target.value })}
+            onClick={e => e.stopPropagation()}
+            style={inputStyle}
+          />
+        </div>
       ) : (
         <>
-          <input
-            type="number" step="0.5" inputMode="decimal" placeholder="кг"
-            value={set.weight || ""}
-            onChange={e => onChange({ ...set, weight: e.target.value })}
-            onClick={e => e.stopPropagation()}
-            style={{ flex: 1, padding: "7px 8px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: 7, color: T.text, fontSize: 14, fontWeight: 700, outline: "none", textAlign: "center" }}
-          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <input
+              type="number" step="0.5" inputMode="decimal" placeholder="кг"
+              value={set.weight || ""}
+              onChange={e => onChange({ ...set, weight: e.target.value })}
+              onClick={e => e.stopPropagation()}
+              style={inputStyle}
+            />
+          </div>
           <span style={{ color: T.textDim, fontSize: 12, flexShrink: 0 }}>×</span>
-          <input
-            type="number" step="1" inputMode="numeric" placeholder="повт"
-            value={set.reps || ""}
-            onChange={e => onChange({ ...set, reps: e.target.value })}
-            onClick={e => e.stopPropagation()}
-            style={{ flex: 1, padding: "7px 8px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: 7, color: T.text, fontSize: 14, fontWeight: 700, outline: "none", textAlign: "center" }}
-          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <input
+              type="number" step="1" inputMode="numeric" placeholder="повт"
+              value={set.reps || ""}
+              onChange={e => onChange({ ...set, reps: e.target.value })}
+              onClick={e => e.stopPropagation()}
+              style={inputStyle}
+            />
+          </div>
         </>
       )}
+
       <button
         onClick={e => { e.stopPropagation(); onRemove(); }}
-        style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 14, padding: "2px 4px", flexShrink: 0 }}
+        style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 14, padding: "2px 2px", flexShrink: 0 }}
       >✕</button>
     </div>
   );
@@ -774,17 +788,12 @@ function ExCard({ ex, isOpen, onToggle, blockAccent, logMode, logData, onLogUpda
           {logMode && isLoggable && (
             <div style={{
               background: T.surface, borderRadius: 10, padding: 12, marginBottom: 10,
-              border: `1px solid ${borderColor}`,
+              border: `1px solid ${borderColor}`, overflow: "hidden",
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, color: accentColor, fontWeight: 700 }}>
                   {isHold ? "⏱" : "📝"} Подходы
                 </div>
-                {!isHold && sets.length > 0 && (
-                  <div style={{ fontSize: 10, color: T.textDim }}>
-                    кг &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; повт.
-                  </div>
-                )}
               </div>
 
               {sets.length === 0 && (
@@ -898,6 +907,231 @@ function WorkoutSection({ workout, sessionLog, onLogUpdate }) {
       {renderList(workout.warmup, "🔥 Разминка (5–7 мин)", T.yellow)}
       {renderList(workout.main, "💪 Основной блок", T.accent)}
       {renderList(workout.cooldown, "🧘 Заминка (3–5 мин)", "#a78bfa")}
+    </div>
+  );
+}
+
+const SWIM_STYLES = [
+  { id: "freestyle", label: "Кроль", icon: "🔵", color: "#38bdf8" },
+  { id: "breaststroke", label: "Брасс", icon: "🟢", color: "#4ade80" },
+  { id: "backstroke", label: "Спина", icon: "🟣", color: "#a78bfa" },
+  { id: "butterfly", label: "Баттерфляй", icon: "🟡", color: "#facc15" },
+  { id: "mixed", label: "Комплекс", icon: "⚪", color: "#94a3b8" },
+];
+
+function formatSwimTime(min, sec) {
+  const m = parseInt(min) || 0;
+  const s = parseInt(sec) || 0;
+  if (!m && !s) return null;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function SwimLog({ entries, onSave, onDelete, onClear }) {
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [rows, setRows] = useState([{ style: "freestyle", dist: "", min: "", sec: "", note: "" }]);
+
+  const addRow = () => setRows(r => [...r, { style: "freestyle", dist: "", min: "", sec: "", note: "" }]);
+  const removeRow = (i) => setRows(r => r.filter((_, idx) => idx !== i));
+  const updateRow = (i, field, val) => setRows(r => r.map((row, idx) => idx === i ? { ...row, [field]: val } : row));
+
+  const handleSave = () => {
+    const validRows = rows.filter(r => r.dist || r.min || r.sec || r.pools);
+    if (!validRows.length) return;
+    const entry = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      rows: validRows.map(r => ({
+        style: r.style,
+        dist: r.dist ? parseInt(r.dist) : null,
+        time: formatSwimTime(r.min, r.sec),
+        note: r.note || null,
+      }))
+    };
+    onSave(entry);
+    setRows([{ style: "freestyle", dist: "", min: "", sec: "", pools: "", note: "" }]);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+
+  const totalDist = entries.reduce((sum, e) => sum + e.rows.reduce((s, r) => s + (r.dist || 0), 0), 0);
+
+  const inp = {
+    padding: "7px 6px", background: T.bg, border: `1px solid ${T.border}`,
+    borderRadius: 7, color: T.text, fontSize: 13, fontWeight: 700,
+    outline: "none", textAlign: "center", width: "100%", minWidth: 0,
+  };
+
+  return (
+    <div style={{ paddingTop: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: T.text }}>🏊 Плавание</div>
+        {totalDist > 0 && (
+          <div style={{ fontSize: 11, color: T.textDim }}>
+            Всего: <span style={{ color: "#38bdf8", fontWeight: 700 }}>{(totalDist / 1000).toFixed(1)} км</span>
+          </div>
+        )}
+      </div>
+
+      {/* Input form */}
+      <div style={{ background: T.card, borderRadius: 14, padding: 14, marginBottom: 16, border: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>
+          + Новая тренировка
+        </div>
+
+        {rows.map((row, i) => {
+          const style = SWIM_STYLES.find(s => s.id === row.style);
+          return (
+            <div key={i} style={{ marginBottom: 10, background: T.surface, borderRadius: 10, padding: 10, border: `1px solid ${style.color}25` }}>
+              {/* Style selector */}
+              <div style={{ display: "flex", gap: 4, marginBottom: 8, flexWrap: "wrap" }}>
+                {SWIM_STYLES.map(s => (
+                  <button key={s.id} onClick={() => updateRow(i, "style", s.id)} style={{
+                    padding: "4px 10px", borderRadius: 20, border: "none", cursor: "pointer",
+                    fontSize: 11, fontWeight: 700,
+                    background: row.style === s.id ? s.color + "25" : "transparent",
+                    color: row.style === s.id ? s.color : T.textDim,
+                    outline: row.style === s.id ? `1px solid ${s.color}50` : "none",
+                  }}>{s.label}</button>
+                ))}
+                {rows.length > 1 && (
+                  <button onClick={() => removeRow(i)} style={{
+                    marginLeft: "auto", background: "none", border: "none",
+                    color: T.textDim, cursor: "pointer", fontSize: 13, padding: "2px 4px",
+                  }}>✕</button>
+                )}
+              </div>
+
+              {/* Fields */}
+              <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+                <div style={{ flex: 2, minWidth: 0 }}>
+                  <div style={{ fontSize: 9, color: T.textDim, marginBottom: 3, fontWeight: 600 }}>Дистанция (м)</div>
+                  <input type="number" step="25" inputMode="numeric" placeholder="1000"
+                    value={row.dist} onChange={e => updateRow(i, "dist", e.target.value)} style={inp} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 9, color: T.textDim, marginBottom: 3, fontWeight: 600 }}>мин</div>
+                  <input type="number" step="1" inputMode="numeric" placeholder="30"
+                    value={row.min} onChange={e => updateRow(i, "min", e.target.value)} style={inp} />
+                </div>
+                <div style={{ fontSize: 11, color: T.textDim, paddingBottom: 8, flexShrink: 0 }}>:</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 9, color: T.textDim, marginBottom: 3, fontWeight: 600 }}>сек</div>
+                  <input type="number" step="1" inputMode="numeric" placeholder="00"
+                    value={row.sec} onChange={e => updateRow(i, "sec", e.target.value)} style={inp} />
+                </div>
+              </div>
+
+              {/* Note */}
+              <input type="text" placeholder="Заметка (необязательно)"
+                value={row.note} onChange={e => updateRow(i, "note", e.target.value)}
+                style={{ ...inp, textAlign: "left", marginTop: 6, fontSize: 12, fontWeight: 400, padding: "6px 8px" }} />
+            </div>
+          );
+        })}
+
+        <button onClick={addRow} style={{
+          width: "100%", padding: "7px 0", marginBottom: 10,
+          border: `1px dashed ${T.accent}40`, borderRadius: 8,
+          background: "transparent", color: T.accent,
+          fontSize: 12, fontWeight: 700, cursor: "pointer",
+        }}>+ ещё стиль</button>
+
+        <button onClick={handleSave} style={{
+          width: "100%", padding: 13, border: "none", borderRadius: 10,
+          background: saved ? T.green : "linear-gradient(135deg, #38bdf8, #0ea5e9)",
+          color: T.bg, fontSize: 14, fontWeight: 800, cursor: "pointer",
+        }}>
+          {saved ? "✓ Сохранено!" : "💾 Сохранить тренировку"}
+        </button>
+      </div>
+
+      {/* History */}
+      {entries.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "30px 20px", color: T.textDim }}>
+          <div style={{ fontSize: 36, marginBottom: 8 }}>🏊</div>
+          <div style={{ fontSize: 13 }}>История пуста</div>
+        </div>
+      ) : (
+        <div>
+          {[...entries].reverse().map(entry => {
+            const totalM = entry.rows.reduce((s, r) => s + (r.dist || 0), 0);
+            return (
+              <div key={entry.id} style={{
+                background: T.card, borderRadius: 14, padding: 14, marginBottom: 10,
+                border: `1px solid ${T.border}`,
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{fmtDate(entry.date)}</div>
+                    <div style={{ fontSize: 11, color: T.textDim }}>{fmtTime(entry.date)}</div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    {totalM > 0 && (
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: 16, fontWeight: 800, color: "#38bdf8" }}>{totalM >= 1000 ? (totalM/1000).toFixed(1) + " км" : totalM + " м"}</div>
+                      </div>
+                    )}
+                    <button onClick={() => onDelete(entry.id)} style={{
+                      background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 13,
+                    }}>✕</button>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  {entry.rows.map((r, ri) => {
+                    const s = SWIM_STYLES.find(x => x.id === r.style) || SWIM_STYLES[0];
+                    return (
+                      <div key={ri} style={{
+                        display: "flex", alignItems: "center", gap: 8,
+                        background: T.surface, borderRadius: 8, padding: "8px 10px",
+                        borderLeft: `3px solid ${s.color}60`,
+                      }}>
+                        <div style={{ flex: 1 }}>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: s.color }}>{s.label}</span>
+                          {r.note && <div style={{ fontSize: 10, color: T.textDim, marginTop: 1 }}>{r.note}</div>}
+                        </div>
+                        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                          {r.dist && <div style={{ textAlign: "center" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: s.color }}>{r.dist}</div>
+                            <div style={{ fontSize: 9, color: T.textDim }}>м</div>
+                          </div>}
+                          {r.time && <div style={{ textAlign: "center" }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: T.text }}>{r.time}</div>
+                            <div style={{ fontSize: 9, color: T.textDim }}>мин:сек</div>
+                          </div>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
+          {!confirmClear ? (
+            <button onClick={() => setConfirmClear(true)} style={{
+              width: "100%", padding: 12, marginTop: 4,
+              border: `1px solid ${T.border}`, borderRadius: 10,
+              background: "transparent", color: T.red,
+              fontSize: 12, fontWeight: 600, cursor: "pointer",
+            }}>Очистить историю плавания</button>
+          ) : (
+            <div style={{ marginTop: 8, padding: 14, borderRadius: 10, background: T.redBg, border: `1px solid ${T.red}40` }}>
+              <div style={{ fontSize: 12, color: T.red, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>Удалить всю историю плавания?</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => setConfirmClear(false)} style={{
+                  flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${T.border}`,
+                  background: T.surface, color: T.textMid, fontSize: 12, fontWeight: 600, cursor: "pointer",
+                }}>Отмена</button>
+                <button onClick={() => { onClear(); setConfirmClear(false); }} style={{
+                  flex: 1, padding: 10, borderRadius: 8, border: "none",
+                  background: T.red, color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                }}>Да, удалить</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1033,6 +1267,7 @@ function App() {
   const [neckPain, setNeckPain] = useState(null);
   const [saved, setSaved] = useState(false);
   const [workoutHistory, setWorkoutHistory] = useState([]);
+  const [swimHistory, setSwimHistory] = useState([]);
   const store = useStore();
   const loadedRef = useRef(false);
 
@@ -1040,14 +1275,16 @@ function App() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [trkData, whData, sessData] = await Promise.all([
+      const [trkData, whData, sessData, swData] = await Promise.all([
         store.get("trk"),
         store.get("wh"),
         store.get("sess"),
+        store.get("swim"),
       ]);
       if (!mounted) return;
       if (trkData && Array.isArray(trkData)) setTrkEntries(trkData);
       if (whData && Array.isArray(whData)) setWorkoutHistory(whData);
+      if (swData && Array.isArray(swData)) setSwimHistory(swData);
       if (sessData && typeof sessData === "object") {
         if (sessData.log) setSessionLog(sessData.log);
         if (sessData.neckPain !== undefined) setNeckPain(sessData.neckPain);
@@ -1122,6 +1359,14 @@ function App() {
   const deleteWorkout = (id) => saveWh(workoutHistory.filter(e => e.id !== id));
   const clearWorkouts = () => { saveWh([]); };
 
+  const saveSwim = useCallback((history) => {
+    setSwimHistory(history);
+    if (loadedRef.current) store.set("swim", history);
+  }, [store]);
+  const addSwimEntry = (entry) => saveSwim([...swimHistory, entry]);
+  const deleteSwimEntry = (id) => saveSwim(swimHistory.filter(e => e.id !== id));
+  const clearSwimHistory = () => saveSwim([]);
+
   const currentPhase = PLAN[phase];
   const allExercises = Object.entries(EX).flatMap(([blockId, exs]) =>
     exs.map(ex => ({ ...ex, blockId }))
@@ -1134,18 +1379,23 @@ function App() {
       )
     : (EX[block] || []).map(ex => ({ ...ex, blockId: block }));
 
-  const TABS = [
+  const TABS_MAIN = [
     { id: "plan", label: "План", icon: "📋" },
-    { id: "exercises", label: "Упражнения", icon: "💪" },
-    { id: "safety", label: "Безопасность", icon: "🛡" },
     { id: "trk-input", label: "Замеры", icon: "✏️" },
     { id: "trk-progress", label: "Прогресс", icon: "📊" },
-    { id: "trk-history", label: "Тело", icon: "📈" },
-    { id: "wh-history", label: "Дневник", icon: "🏋️" },
+    { id: "wh-history", label: "Зал", icon: "🏋️" },
+    { id: "swim", label: "Плавание", icon: "🏊" },
   ];
+  const TABS_MORE = [
+    { id: "exercises", label: "Упражнения", icon: "💪" },
+    { id: "safety", label: "Безопасность", icon: "🛡" },
+    { id: "trk-history", label: "Тело", icon: "📈" },
+  ];
+  const ALL_TABS = [...TABS_MAIN, ...TABS_MORE];
+  const isMoreTab = TABS_MORE.some(t => t.id === tab);
 
   return (
-    <div style={{ minHeight: "100vh", background: T.bg, color: T.text, fontFamily: "'Segoe UI', system-ui, sans-serif", paddingBottom: 70 }}>
+    <div style={{ minHeight: "100vh", background: T.bg, color: T.text, fontFamily: "'Segoe UI', system-ui, sans-serif", paddingBottom: isMoreTab ? 112 : 70 }}>
       <style>{`
         @keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 600px; } }
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1414,6 +1664,15 @@ function App() {
           </div>
         )}
 
+        {tab === "swim" && (
+          <SwimLog
+            entries={swimHistory}
+            onSave={addSwimEntry}
+            onDelete={deleteSwimEntry}
+            onClear={clearSwimHistory}
+          />
+        )}
+
         {/* Safety footer */}
         {(tab === "plan" || tab === "exercises") && (
           <div style={{
@@ -1426,15 +1685,40 @@ function App() {
         )}
       </div>
 
+      {/* More row — appears above nav bar */}
+      {(tab === "more" || isMoreTab) && (
+        <div style={{
+          position: "fixed", bottom: "calc(56px + env(safe-area-inset-bottom))", left: 0, right: 0, zIndex: 99,
+          background: T.card, borderTop: `1px solid ${T.border}`,
+          display: "flex", justifyContent: "center",
+        }}>
+          <div style={{ display: "flex", maxWidth: 680, width: "100%" }}>
+            {TABS_MORE.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                style={{
+                  flex: 1, padding: "6px 0", border: "none", background: "transparent",
+                  color: tab === t.id ? T.accent : T.textDim,
+                  fontSize: 9, fontWeight: 600, cursor: "pointer",
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 1,
+                }}
+              >
+                <span style={{ fontSize: 16 }}>{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Bottom nav */}
       <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
+        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 100,
         background: T.card, borderTop: `1px solid ${T.border}`,
         display: "flex", justifyContent: "center", padding: "6px 0",
         paddingBottom: "max(6px, env(safe-area-inset-bottom))",
       }}>
         <div style={{ display: "flex", gap: 0, maxWidth: 680, width: "100%" }}>
-          {TABS.map(t => (
+          {TABS_MAIN.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
               style={{
                 flex: 1, padding: "6px 0", border: "none", background: "transparent",
@@ -1447,6 +1731,17 @@ function App() {
               {t.label}
             </button>
           ))}
+          <button onClick={() => setTab(tab === "more" ? "plan" : "more")}
+            style={{
+              flex: 1, padding: "6px 0", border: "none", background: "transparent",
+              color: (tab === "more" || isMoreTab) ? T.accent : T.textDim,
+              fontSize: 9, fontWeight: 600, cursor: "pointer",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 1,
+            }}
+          >
+            <span style={{ fontSize: 16 }}>•••</span>
+            Ещё
+          </button>
         </div>
       </div>
     </div>
