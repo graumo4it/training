@@ -1407,23 +1407,7 @@ function App() {
         input[type=number] { -moz-appearance: textfield; }
       `}</style>
 
-      {/* Header */}
-      <div style={{
-        padding: "20px 16px 14px",
-        background: `linear-gradient(180deg, #141a28 0%, ${T.bg} 100%)`,
-        borderBottom: `1px solid ${T.border}`,
-      }}>
-        <div style={{ maxWidth: 680, margin: "0 auto" }}>
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: T.accent, letterSpacing: -0.3, marginBottom: 2 }}>
-            Справочник упражнений
-          </h1>
-          <p style={{ fontSize: 11, color: T.textDim, marginBottom: 0 }}>
-            Мышечный корсет · Грыжа шейного отдела · Видео с правильной техникой
-          </p>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 16px" }}>
+      <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 16px", paddingTop: "max(16px, env(safe-area-inset-top))" }}>
 
         {/* TAB: PLAN */}
         {tab === "plan" && (
