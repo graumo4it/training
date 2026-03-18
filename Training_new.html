@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Тренировки">
+<meta name="theme-color" content="#0c0f16">
+<title>Тренировочная программа</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0c0f16; overflow-x: hidden; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: #1e2a3a; border-radius: 3px; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+a { text-decoration: none; }
+a:hover { filter: brightness(1.2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const T = {
+  bg: "#0c0f16", card: "#151a26", cardHover: "#1c2333",
+  accent: "#f472b6", accentDim: "#9d174d",
+  green: "#4ade80", greenBg: "#052e16",
+  yellow: "#facc15", yellowBg: "#422006",
+  red: "#f87171", redBg: "#450a0a",
+  text: "#e8ecf4", textMid: "#94a3b8", textDim: "#4b5c72",
+  border: "#1e2a3a", surface: "#0e1320",
+};
+
+const BLOCKS = [
+  { id: "dayA_warm", name: "День A: Разминка", icon: "🔥", accent: "#facc15" },
+  { id: "dayA_main", name: "День A: Основной", icon: "🍑", accent: "#f472b6" },
+  { id: "dayA_cool", name: "День A: Заминка", icon: "🧘", accent: "#a78bfa" },
+  { id: "dayB_warm", name: "День B: Разминка", icon: "🔥", accent: "#facc15" },
+  { id: "dayB_main", name: "День B: Основной", icon: "💪", accent: "#38bdf8" },
+  { id: "dayB_cool", name: "День B: Заминка", icon: "🧘", accent: "#a78bfa" },
+];
+
+const MUSCLE_GROUPS = [
+  { id: "glutes",     name: "Ягодицы",     icon: "🍑", accent: "#f472b6",
+    ids: ["glute-bridge-bw", "hip-thrust-bar", "cable-kickback", "band-walk"] },
+  { id: "legs",       name: "Ноги",        icon: "🦵", accent: "#fb923c",
+    ids: ["back-squat", "rdl-db", "leg-press-wide", "hip-flexor-stretch", "figure4-stretch", "hamstring-stretch"] },
+  { id: "back",       name: "Спина",       icon: "◆",  accent: "#38bdf8",
+    ids: ["deadlift", "bent-row", "lat-pulldown", "lat-stretch"] },
+  { id: "core",       name: "Кор",         icon: "⬡",  accent: "#4ade80",
+    ids: ["forearm-plank", "lying-leg-raise", "dead-bug", "bird-dog-warm"] },
+  { id: "chest",      name: "Грудь",       icon: "○",  accent: "#a78bfa",
+    ids: ["incline-db-press", "doorway-chest"] },
+  { id: "mobility",   name: "Мобильность", icon: "∿",  accent: "#facc15",
+    ids: ["cat-cow-a", "cat-cow-b", "thoracic-ext", "thoracic-plank-rot", "hip-circles", "arm-circles", "band-pull-apart", "childs-pose", "supine-twist"] },
+];
+
+const EX = {
+  dayA_warm: [
+    { id: "glute-bridge-bw", name: "Glute Bridge", ru: "Ягодичный мостик",
+      yt: "glute bridge bodyweight form tutorial",
+      muscles: "Большая ягодичная мышца, задняя поверхность бедра",
+      steps: "1. Лягте на спину, колени согнуты, стопы на полу\n2. Руки вдоль тела ладонями вниз\n3. На выдохе поднимите таз вверх, сжимая ягодицы\n4. В верхней точке — прямая линия от плеч до колен\n5. Задержитесь 1 сек, опустите",
+      why: "Активация ягодиц перед основной работой. Помогает «разбудить» мышцы и наладить нейромышечную связь.",
+      sets: "2×15", tempo: "—", rest: "—" },
+    { id: "band-walk", name: "Band Walk (Lateral)", ru: "Хождение с резинкой",
+      yt: "lateral band walk exercise form",
+      muscles: "Средняя ягодичная мышца, малая ягодичная",
+      steps: "1. Наденьте резинку чуть выше колен\n2. Слегка присядьте (полуприсед)\n3. Делайте шаги в сторону, сохраняя натяжение резинки\n4. Спина прямая, колени не сводятся внутрь\n5. Пройдите в одну сторону, вернитесь обратно",
+      why: "Активация средней ягодичной — стабилизатора таза. Снижает риск завала колен внутрь при приседе.",
+      sets: "2×12 шаг/стор.", tempo: "—", rest: "—" },
+    { id: "hip-circles", name: "Hip Circles", ru: "Круги бёдрами стоя",
+      yt: "standing hip circles mobility warm up",
+      muscles: "Тазобедренный сустав, сгибатели и отводящие мышцы бедра",
+      steps: "1. Встаньте прямо, руки на поясе\n2. Делайте медленные круги бёдрами по максимальной амплитуде\n3. 10 кругов в одну сторону, 10 в другую\n4. Движение плавное и контролируемое",
+      why: "Мобилизация тазобедренного сустава перед нагрузкой.",
+      sets: "1×10/стор.", tempo: "медленно", rest: "—" },
+    { id: "cat-cow-a", name: "Cat-Cow", ru: "Кошка-Корова",
+      yt: "cat cow exercise mobility spine",
+      muscles: "Мышцы позвоночника, межпозвонковые суставы",
+      steps: "1. Встаньте на четвереньки: ладони под плечами, колени под тазом\n2. На вдохе — прогните спину вниз (корова), голова вверх\n3. На выдохе — округлите спину вверх (кошка), подбородок к груди\n4. Движение плавное, по всему позвоночнику",
+      why: "Мобилизация позвоночника и подготовка поясницы к нагрузке.",
+      sets: "1×10", tempo: "медленно", rest: "—" },
+    { id: "thoracic-ext", name: "Thoracic Extension on Foam Roller", ru: "Разгибание грудного отдела на валике",
+      yt: "thoracic extension foam roller mobility",
+      muscles: "Грудной отдел позвоночника, межрёберные мышцы",
+      steps: "1. Положите валик поперёк спины на уровне лопаток\n2. Руки скрещены на груди или за головой\n3. Медленно разгибайтесь назад через валик\n4. Перекатывайтесь от лопаток до середины спины\n5. НЕ заходите на поясницу",
+      why: "Улучшение подвижности грудного отдела — важно для качественного приседа и тяги.",
+      sets: "1×30 сек", tempo: "медленно", rest: "—" },
+  ],
+  dayA_main: [
+    { id: "back-squat", name: "Back Squat", ru: "Присед со штангой",
+      yt: "back squat proper form technique barbell",
+      muscles: "Квадрицепсы, большая ягодичная, задняя поверхность бедра, кор",
+      steps: "1. Штанга на трапециях (высокое положение) или на задних дельтах (низкое)\n2. Ноги чуть шире плеч, носки развёрнуты на 20–30°\n3. Сделайте вдох, напрягите кор («брюшной пресс как будто сейчас ударят»)\n4. Присядьте — колени идут ПО НАПРАВЛЕНИЮ носков, не внутрь!\n5. Опускайтесь до параллели или ниже (по возможности)\n6. На выдохе мощно встаньте, толкая пол ногами\n7. Не округляйте поясницу в нижней точке",
+      why: "Базовое упражнение для квадрицепсов и ягодиц. Максимальный гормональный отклик и рост силы.",
+      sets: "4×8–10", tempo: "3-1-2", rest: "90 сек",
+      startWeight: "20 кг", progression: "Каждые 2 тренировки при RPE < 6 → +2.5 кг" },
+    { id: "hip-thrust-bar", name: "Hip Thrust", ru: "Хип-траст со штангой",
+      yt: "barbell hip thrust proper form glutes",
+      muscles: "Большая ягодичная мышца (максимальная изоляция), задняя поверхность бедра",
+      steps: "1. Скамья за спиной, лопатки упираются в край скамьи\n2. Штанга на бёдрах (используйте мягкую накладку!)\n3. Стопы на ширине плеч, колени согнуты примерно под 90°\n4. На выдохе мощно поднимите таз — СЖИМАЙТЕ ягодицы в верхней точке!\n5. В верхней точке: прямая линия плечи-таз-колени\n6. Подбородок слегка опущен, не запрокидывайте голову\n7. Задержитесь 1–2 сек, медленно опустите",
+      why: "Лучшее упражнение для роста ягодиц — максимальная активация большой ягодичной мышцы по EMG.",
+      sets: "4×10–12", tempo: "2-1-3", rest: "90 сек",
+      startWeight: "20 кг", progression: "После 1–2 тренировок при хорошей технике → +5 кг" },
+    { id: "rdl-db", name: "Romanian Deadlift (RDL)", ru: "Румынская тяга с гантелями",
+      yt: "romanian deadlift dumbbell proper form",
+      muscles: "Задняя поверхность бедра (бицепс бедра), большая ягодичная, разгибатели спины",
+      steps: "1. Встаньте прямо, гантели перед бёдрами\n2. Колени слегка согнуты — и остаются в этом положении\n3. Отводите таз НАЗАД, наклоняя корпус вперёд\n4. Гантели скользят вдоль бёдер и голеней\n5. Спина ПРЯМАЯ — не округляйте!\n6. Опускайтесь до ощущения растяжения в задней поверхности бедра\n7. На выдохе вернитесь, сжимая ягодицы в верхней точке",
+      why: "Изолированная работа задней цепи. Гантели дают лучший контроль техники на старте.",
+      sets: "3×10–12", tempo: "3-1-2", rest: "75 сек",
+      startWeight: "2×8 кг" },
+    { id: "leg-press-wide", name: "Wide-Stance Leg Press", ru: "Жим ногами (широкая постановка)",
+      yt: "wide stance leg press glutes form",
+      muscles: "Большая ягодичная мышца, квадрицепсы, приводящие мышцы бедра",
+      steps: "1. Стопы широко и высоко на платформе\n2. Спина и затылок прижаты к спинке\n3. Медленно согните ноги — поясница НЕ отрывается!\n4. Опустите до угла ~90° в коленях\n5. На выдохе выжмите платформу\n6. Колени не разгибайте полностью в верхней точке",
+      why: "Широкая постановка акцентирует нагрузку на ягодицах и приводящих. Безопасная альтернатива для объёма.",
+      sets: "3×12–15", tempo: "3-0-2", rest: "60 сек",
+      startWeight: "30–40 кг" },
+    { id: "cable-kickback", name: "Cable Glute Kickback", ru: "Отведение ноги в кроссовере",
+      yt: "cable glute kickback proper form",
+      muscles: "Большая ягодичная мышца (изоляция)",
+      steps: "1. Прикрепите манжету к лодыжке, встаньте лицом к блоку\n2. Слегка наклонитесь вперёд, держитесь за стойку\n3. На выдохе отведите ногу назад — СЖИМАЯ ягодицу!\n4. Нога движется прямо назад, не в сторону\n5. Не скручивайте корпус, не помогайте поясницей\n6. Медленно верните ногу в исходное",
+      why: "Изолированная финальная прокачка ягодиц. Лёгкий вес и пиковое сокращение важнее нагрузки.",
+      sets: "3×15/стор.", tempo: "2-1-2", rest: "45 сек",
+      startWeight: "5–7 кг" },
+  ],
+  dayA_cool: [
+    { id: "hip-flexor-stretch", name: "Kneeling Hip Flexor Stretch", ru: "Растяжка сгибателей бедра",
+      yt: "kneeling hip flexor stretch form",
+      muscles: "Подвздошно-поясничная мышца, прямая мышца бедра",
+      steps: "1. Встаньте на одно колено (низкий выпад)\n2. Таз подкрутите вперёд — почувствуете растяжение спереди бедра\n3. Можно слегка наклониться в противоположную сторону\n4. Удерживайте 40 сек, смените сторону",
+      why: "Растяжка укороченных сгибателей бедра — важно после приседов и тяги.",
+      sets: "40 сек/стор.", tempo: "удержание", rest: "—" },
+    { id: "figure4-stretch", name: "Figure-4 Glute Stretch", ru: "Растяжка ягодиц «цифра 4»",
+      yt: "figure 4 glute stretch lying",
+      muscles: "Большая ягодичная мышца, грушевидная мышца",
+      steps: "1. Лягте на спину, одна нога согнута\n2. Положите лодыжку другой ноги на колено (поза цифры 4)\n3. Обхватите руками бедро нижней ноги и притяните к груди\n4. Почувствуйте растяжение в ягодице верхней ноги\n5. Удерживайте 40 сек, смените сторону",
+      why: "Снимает напряжение с ягодичных после интенсивной работы.",
+      sets: "40 сек/стор.", tempo: "удержание", rest: "—" },
+    { id: "hamstring-stretch", name: "Supine Hamstring Stretch", ru: "Растяжка задней поверхности бедра",
+      yt: "supine hamstring stretch lying",
+      muscles: "Бицепс бедра, полусухожильная и полуперепончатая мышцы",
+      steps: "1. Лягте на спину\n2. Поднимите одну ногу, обхватите руками за бедро или голень\n3. Выпрямите ногу насколько возможно\n4. Тяните к себе до ощущения растяжения\n5. Удерживайте 40 сек, смените сторону",
+      why: "Растяжка задней поверхности бедра — снижает крепатуру и восстанавливает длину мышцы.",
+      sets: "40 сек/стор.", tempo: "удержание", rest: "—" },
+  ],
+  dayB_warm: [
+    { id: "arm-circles", name: "Arm Circles", ru: "Вращения руками",
+      yt: "arm circles shoulder warm up",
+      muscles: "Плечевой сустав, ротаторная манжета",
+      steps: "1. Встаньте прямо, руки в стороны\n2. Делайте небольшие круги, постепенно увеличивая амплитуду\n3. 15 кругов вперёд, 15 назад\n4. Затем крупные круги всей рукой",
+      why: "Разогрев плечевых суставов перед жимом и тягами.",
+      sets: "15+15", tempo: "—", rest: "—" },
+    { id: "band-pull-apart", name: "Band Pull-Apart", ru: "Разведение рук с резинкой",
+      yt: "band pull apart exercise upper back",
+      muscles: "Средняя трапеция, ромбовидные мышцы, задняя дельтовидная",
+      steps: "1. Держите резинку перед собой на ширине плеч\n2. Руки прямые\n3. Разведите руки в стороны, сводя лопатки\n4. Медленно вернитесь\n5. Плечи не поднимайте!",
+      why: "Активация мышц-ретракторов лопаток перед тягами. Улучшает осанку.",
+      sets: "2×15", tempo: "2-1-2", rest: "—" },
+    { id: "thoracic-plank-rot", name: "Thoracic Rotation in Plank", ru: "Грудные вращения в планке",
+      yt: "thoracic rotation plank mobility",
+      muscles: "Ротаторы грудного отдела, косые мышцы живота",
+      steps: "1. Примите планку на прямых руках\n2. Одну руку уберите за голову (локоть в сторону)\n3. Медленно ротируйте грудной отдел — локоть тянется к потолку\n4. Вернитесь, повторите другой стороной\n5. Таз остаётся ровным",
+      why: "Мобилизация грудного отдела и активация кора одновременно.",
+      sets: "1×8/стор.", tempo: "медленно", rest: "—" },
+    { id: "cat-cow-b", name: "Cat-Cow", ru: "Кошка-Корова",
+      yt: "cat cow exercise mobility spine",
+      muscles: "Мышцы позвоночника, межпозвонковые суставы",
+      steps: "1. Встаньте на четвереньки: ладони под плечами, колени под тазом\n2. На вдохе — прогните спину вниз (корова), голова вверх\n3. На выдохе — округлите спину вверх (кошка), подбородок к груди\n4. Движение плавное, по всему позвоночнику",
+      why: "Мобилизация позвоночника перед становой тягой.",
+      sets: "1×10", tempo: "медленно", rest: "—" },
+    { id: "bird-dog-warm", name: "Bird-Dog", ru: "Птица-Собака",
+      yt: "bird dog exercise core stability",
+      muscles: "Разгибатели спины, ягодичные, кор",
+      steps: "1. Встаньте на четвереньки\n2. Напрягите кор\n3. Вытяните правую руку вперёд и левую ногу назад\n4. Таз не вращается — держите ровно!\n5. Задержитесь 1 сек, вернитесь\n6. Повторите другой парой",
+      why: "Активация кора и стабилизаторов позвоночника перед становой тягой.",
+      sets: "2×8/стор.", tempo: "3-1-3", rest: "—" },
+  ],
+  dayB_main: [
+    { id: "deadlift", name: "Conventional Deadlift", ru: "Становая тяга",
+      yt: "conventional deadlift proper form technique",
+      muscles: "Задняя поверхность бедра, большая ягодичная, разгибатели спины, трапеции, кор",
+      steps: "1. Стопы на ширине бёдер, гриф над серединой стопы\n2. Возьмитесь за гриф чуть шире бёдер\n3. Опустите таз, выпрямите спину — создайте «лордоз»\n4. Лопатки над грифом, взгляд вперёд-вниз\n5. На выдохе «толкайте пол» ногами — штанга идёт строго вертикально\n6. Бёдра и плечи поднимаются ОДНОВРЕМЕННО\n7. Вверху — полное разгибание, сжать ягодицы\n8. Опускайте в обратном порядке, контролируя вес",
+      why: "Королева базовых упражнений. Максимальная нагрузка на заднюю цепь — ягодицы, бицепс бедра, спина.",
+      sets: "4×6–8", tempo: "3-1-1", rest: "2 мин",
+      startWeight: "30 кг", progression: "Первые 2 недели — только техника, вес не увеличиваем" },
+    { id: "bent-row", name: "Bent-Over Barbell Row", ru: "Тяга штанги в наклоне",
+      yt: "bent over barbell row proper form",
+      muscles: "Широчайшие мышцы спины, ромбовидные, задняя дельтовидная, бицепс",
+      steps: "1. Возьмите штангу хватом чуть шире плеч\n2. Наклонитесь — корпус почти параллельно полу (45–60°)\n3. Спина ПРЯМАЯ, колени слегка согнуты\n4. На выдохе тяните штангу к нижней части груди / животу\n5. Сводите лопатки в конечной точке\n6. Медленно опустите, не выпрямляйтесь!\n7. Начинайте с пустого грифа — в наклоне легко потерять спину",
+      why: "Основное упражнение для спины. Формирует V-образный силуэт и укрепляет заднюю цепь.",
+      sets: "4×8–10", tempo: "2-1-3", rest: "75 сек",
+      startWeight: "20 кг" },
+    { id: "incline-db-press", name: "Incline Dumbbell Press", ru: "Жим гантелей на наклонной",
+      yt: "incline dumbbell press proper form chest",
+      muscles: "Верхняя часть большой грудной мышцы, передняя дельтовидная, трицепс",
+      steps: "1. Установите скамью на 30–45°\n2. Лягте, прижмите лопатки к спинке\n3. Гантели на уровне верхней части груди\n4. На выдохе выжмите гантели вверх по дуге\n5. В верхней точке гантели сближаются\n6. Медленно опустите до уровня груди\n7. Не разводите локти слишком широко — 75°, не 90°",
+      why: "Развитие верхней части груди и плеч. Верх тела у начинающих обычно слабее — небольшой вес это нормально.",
+      sets: "3×10–12", tempo: "3-0-2", rest: "60 сек",
+      startWeight: "2×6–8 кг" },
+    { id: "lat-pulldown", name: "Lat Pulldown", ru: "Тяга верхнего блока к груди",
+      yt: "lat pulldown proper form technique",
+      muscles: "Широчайшие мышцы спины, нижняя трапеция, бицепс",
+      steps: "1. Сядьте, зафиксируйте бёдра под валиками\n2. Возьмитесь широким хватом (чуть шире плеч)\n3. Слегка отклонитесь назад (10–15°)\n4. На выдохе тяните рукоятку к верхней части груди\n5. Лопатки движутся вниз и вместе\n6. Медленно верните вес в исходное\n7. Не запрокидывайте голову назад!",
+      why: "Укрепление широчайших и формирование спины. Важный антагонист жимовым движениям.",
+      sets: "3×12", tempo: "2-1-3", rest: "60 сек",
+      startWeight: "25–30 кг" },
+    { id: "forearm-plank", name: "Forearm Plank", ru: "Планка на локтях",
+      yt: "forearm plank proper form core",
+      muscles: "Прямая мышца живота, поперечная мышца живота, косые мышцы, разгибатели спины",
+      steps: "1. Упор на предплечья, локти под плечами\n2. Тело — прямая линия от головы до пяток\n3. Напрягите ягодицы и кор\n4. Не проваливайте поясницу и не поднимайте таз\n5. Дышите ровно",
+      why: "Изометрическая стабилизация кора. Базовое упражнение для силы живота.",
+      sets: "3×40 сек", tempo: "удержание", rest: "без отдыха (суперсет)" },
+    { id: "lying-leg-raise", name: "Lying Leg Raise", ru: "Подъём ног лёжа",
+      yt: "lying leg raise proper form abs",
+      muscles: "Прямая мышца живота (нижняя часть), сгибатели бедра",
+      steps: "1. Лягте на спину, руки вдоль тела или под ягодицами\n2. Ноги прямые (или слегка согнуты)\n3. Прижмите поясницу к полу — держите её прижатой!\n4. На выдохе поднимите ноги до вертикали\n5. Медленно опустите, не касаясь пола\n6. Если поясница отрывается — согните колени",
+      why: "Нагрузка на нижнюю часть пресса. Суперсет с планкой — максимальная эффективность.",
+      sets: "3×12", tempo: "3-1-3", rest: "без отдыха (суперсет)" },
+    { id: "dead-bug", name: "Dead Bug", ru: "Мёртвый жук",
+      yt: "dead bug exercise core proper form",
+      muscles: "Поперечная мышца живота, прямая мышца живота, стабилизаторы позвоночника",
+      steps: "1. Лягте на спину, прижмите поясницу к полу\n2. Руки вертикально вверх, ноги согнуты под 90° (колени над тазом)\n3. На выдохе медленно опустите правую руку за голову и левую ногу к полу\n4. Поясница НЕ отрывается от пола!\n5. Вернитесь, повторите другой парой\n6. Движение медленное и контролируемое",
+      why: "Антиразгибание — учит стабилизировать позвоночник при движении конечностей. Завершение суперсета кора.",
+      sets: "3×8/стор.", tempo: "3-1-3", rest: "60 сек между кругами" },
+  ],
+  dayB_cool: [
+    { id: "lat-stretch", name: "Lat Stretch with Support", ru: "Растяжка широчайших",
+      yt: "lat stretch with support doorway",
+      muscles: "Широчайшие мышцы спины, боковые мышцы туловища",
+      steps: "1. Возьмитесь одной рукой за стойку или косяк\n2. Отведите бёдра в противоположную сторону\n3. Почувствуйте растяжение сбоку и в спине\n4. Удерживайте 40 сек, смените сторону",
+      why: "Снятие напряжения широчайших после тяг.",
+      sets: "40 сек/стор.", tempo: "удержание", rest: "—" },
+    { id: "doorway-chest", name: "Doorway Chest Stretch", ru: "Растяжка грудных в дверном проёме",
+      yt: "doorway chest stretch pec opener",
+      muscles: "Большая и малая грудная мышца",
+      steps: "1. Встаньте в дверной проём\n2. Предплечья на косяках, локти на уровне плеч\n3. Мягко шагните вперёд\n4. Почувствуйте растяжение в груди и плечах\n5. Удерживайте 30 сек",
+      why: "Растяжка грудных после жима.",
+      sets: "30 сек", tempo: "удержание", rest: "—" },
+    { id: "childs-pose", name: "Child's Pose", ru: "Детская поза",
+      yt: "child's pose yoga stretch back",
+      muscles: "Разгибатели спины, широчайшие, ягодичные",
+      steps: "1. Встаньте на колени, сядьте на пятки\n2. Вытяните руки вперёд на полу\n3. Опустите лоб на пол (или на подушку)\n4. Расслабьтесь полностью, дышите глубоко\n5. Удерживайте 45 сек",
+      why: "Общее расслабление спины после становой тяги и тяговых движений.",
+      sets: "45 сек", tempo: "удержание", rest: "—" },
+    { id: "supine-twist", name: "Supine Spinal Twist", ru: "Скрутка лёжа",
+      yt: "supine spinal twist stretch yoga",
+      muscles: "Грушевидная мышца, ягодичные, ротаторы позвоночника",
+      steps: "1. Лягте на спину\n2. Подтяните одно колено к груди\n3. Положите его в сторону, разворачивая таз\n4. Руки в стороны, плечи прижаты к полу\n5. Взгляд в противоположную сторону\n6. Удерживайте 30 сек, смените сторону",
+      why: "Ротационная растяжка позвоночника — снимает напряжение после тяжёлой тренировки.",
+      sets: "30 сек/стор.", tempo: "удержание", rest: "—" },
+  ],
+};
+
+/* Weighted exercises — log weight+reps+sets */
+const WEIGHTED_EX = new Set([
+  "back-squat", "hip-thrust-bar", "rdl-db", "leg-press-wide", "cable-kickback",
+  "deadlift", "bent-row", "incline-db-press", "lat-pulldown",
+]);
+
+/* Hold/isometric exercises — log time+sets */
+const HOLD_EX = new Set([
+  "forearm-plank",
+  "hip-flexor-stretch", "figure4-stretch", "hamstring-stretch",
+  "thoracic-ext", "lat-stretch", "doorway-chest", "childs-pose", "supine-twist",
+]);
+
+const PLAN = {
+  phase1: {
+    name: "Фаза 1: Техника", weeks: "Недели 1–3",
+    desc: "Закрепить технику · Найти рабочие веса · Темп строго",
+    workouts: [
+      { day: "A", title: "Нижняя часть тела + Ягодицы",
+        warmup: ["glute-bridge-bw", "band-walk", "hip-circles", "cat-cow-a", "thoracic-ext"],
+        main: ["back-squat", "hip-thrust-bar", "rdl-db", "leg-press-wide", "cable-kickback"],
+        cooldown: ["hip-flexor-stretch", "figure4-stretch", "hamstring-stretch"] },
+      { day: "B", title: "Верх тела + Задняя цепь + Кор",
+        warmup: ["arm-circles", "band-pull-apart", "thoracic-plank-rot", "cat-cow-b", "bird-dog-warm"],
+        main: ["deadlift", "bent-row", "incline-db-press", "lat-pulldown", "forearm-plank", "lying-leg-raise", "dead-bug"],
+        cooldown: ["lat-stretch", "doorway-chest", "childs-pose", "supine-twist"] },
+    ],
+  },
+  phase2: {
+    name: "Фаза 2: Объём", weeks: "Недели 4–6",
+    desc: "+1 подход к Hip Thrust и Приседу · Прогрессия веса",
+    workouts: [
+      { day: "A", title: "Нижняя часть тела + Ягодицы",
+        warmup: ["glute-bridge-bw", "band-walk", "hip-circles", "cat-cow-a", "thoracic-ext"],
+        main: ["back-squat", "hip-thrust-bar", "rdl-db", "leg-press-wide", "cable-kickback"],
+        cooldown: ["hip-flexor-stretch", "figure4-stretch", "hamstring-stretch"] },
+      { day: "B", title: "Верх тела + Задняя цепь + Кор",
+        warmup: ["arm-circles", "band-pull-apart", "thoracic-plank-rot", "cat-cow-b", "bird-dog-warm"],
+        main: ["deadlift", "bent-row", "incline-db-press", "lat-pulldown", "forearm-plank", "lying-leg-raise", "dead-bug"],
+        cooldown: ["lat-stretch", "doorway-chest", "childs-pose", "supine-twist"] },
+    ],
+  },
+  phase3: {
+    name: "Фаза 3: Прогрессия", weeks: "Недели 7+",
+    desc: "3×15 с контролем × 2 подряд → вес +5% · Разгрузка при RPE > 9",
+    workouts: [
+      { day: "A", title: "Нижняя часть тела + Ягодицы",
+        warmup: ["glute-bridge-bw", "band-walk", "hip-circles", "cat-cow-a", "thoracic-ext"],
+        main: ["back-squat", "hip-thrust-bar", "rdl-db", "leg-press-wide", "cable-kickback"],
+        cooldown: ["hip-flexor-stretch", "figure4-stretch", "hamstring-stretch"] },
+      { day: "B", title: "Верх тела + Задняя цепь + Кор",
+        warmup: ["arm-circles", "band-pull-apart", "thoracic-plank-rot", "cat-cow-b", "bird-dog-warm"],
+        main: ["deadlift", "bent-row", "incline-db-press", "lat-pulldown", "forearm-plank", "lying-leg-raise", "dead-bug"],
+        cooldown: ["lat-stretch", "doorway-chest", "childs-pose", "supine-twist"] },
+    ],
+  },
+};
+
+const TF = [
+  { k: "weight", l: "Вес тела", u: "кг", i: "⚖️", c: "#00e5a0" },
+  { k: "chest", l: "Грудь", u: "см", i: "📐", c: "#00b4d8" },
+  { k: "waist", l: "Талия", u: "см", i: "📐", c: "#0096c7" },
+  { k: "hips", l: "Бёдра", u: "см", i: "📐", c: "#f472b6" },
+  { k: "glutes", l: "Ягодицы", u: "см", i: "🍑", c: "#fb923c" },
+  { k: "thigh", l: "Бедро", u: "см", i: "📐", c: "#a78bfa" },
+  { k: "bodyFat", l: "% жира", u: "%", i: "🔬", c: "#fbbf24" },
+  { k: "muscleMass", l: "Мышцы", u: "кг", i: "🦴", c: "#34d399" },
+  { k: "rpe", l: "RPE общий", u: "/10", i: "🔥", c: "#ff6b35" },
+  { k: "sleep", l: "Сон", u: "ч", i: "😴", c: "#a78bfa" },
+];
+
+function useStore() {
+  const get = useCallback(async (k) => {
+    try { const r = localStorage.getItem("tb_" + k); return r ? JSON.parse(r) : null; }
+    catch { return null; }
+  }, []);
+  const set = useCallback(async (k, v) => {
+    try { localStorage.setItem("tb_" + k, JSON.stringify(v)); return true; }
+    catch (e) { console.error(e); return false; }
+  }, []);
+  return { get, set };
+}
+
+function fmtDate(s) {
+  return new Date(s).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+}
+function fmtTime(s) {
+  return new Date(s).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+function findEx(id) {
+  for (const exs of Object.values(EX)) {
+    const f = exs.find(e => e.id === id);
+    if (f) return f;
+  }
+  return null;
+}
+function findBlock(id) {
+  for (const [bid, exs] of Object.entries(EX)) {
+    if (exs.find(e => e.id === id)) return bid;
+  }
+  return "dayA_main";
+}
+function getAccent(bid) {
+  return BLOCKS.find(b => b.id === bid)?.accent || T.accent;
+}
+
+function YouTubeLink({ query }) {
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      padding: "7px 14px", borderRadius: 8,
+      background: "#ff000018", border: "1px solid #ff000030",
+      color: "#ff4444", fontSize: 13, fontWeight: 600,
+    }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.9 31.9 0 0 0 0 12a31.9 31.9 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.9 31.9 0 0 0 24 12a31.9 31.9 0 0 0-.5-5.8ZM9.5 15.6V8.4l6.3 3.6-6.3 3.6Z"/>
+      </svg>
+      Смотреть на YouTube
+    </a>
+  );
+}
+
+function SetRow({ idx, set, isHold, onChange, onRemove }) {
+  const accent = isHold ? "#a78bfa" : T.accent;
+  const inp = {
+    width: "100%", padding: "7px 6px", background: T.bg,
+    border: `1px solid ${T.border}`, borderRadius: 7,
+    color: T.text, fontSize: 14, fontWeight: 700,
+    outline: "none", textAlign: "center", minWidth: 0,
+  };
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 6 }}>
+      <div style={{
+        width: 22, height: 22, borderRadius: "50%", flexShrink: 0,
+        background: accent + "20", color: accent,
+        fontSize: 10, fontWeight: 700,
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}>{idx + 1}</div>
+      {isHold ? (
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <input type="number" step="1" inputMode="numeric" placeholder="сек"
+            value={set.holdTime || ""}
+            onChange={e => onChange({ ...set, holdTime: e.target.value })}
+            onClick={e => e.stopPropagation()} style={inp} />
+        </div>
+      ) : (
+        <>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <input type="number" step="0.5" inputMode="decimal" placeholder="кг"
+              value={set.weight || ""}
+              onChange={e => onChange({ ...set, weight: e.target.value })}
+              onClick={e => e.stopPropagation()} style={inp} />
+          </div>
+          <span style={{ color: T.textDim, fontSize: 12, flexShrink: 0 }}>×</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <input type="number" step="1" inputMode="numeric" placeholder="повт"
+              value={set.reps || ""}
+              onChange={e => onChange({ ...set, reps: e.target.value })}
+              onClick={e => e.stopPropagation()} style={inp} />
+          </div>
+        </>
+      )}
+      <button onClick={e => { e.stopPropagation(); onRemove(); }}
+        style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 14, padding: "2px 2px", flexShrink: 0 }}>✕</button>
+    </div>
+  );
+}
+
+function ExCard({ ex, isOpen, onToggle, blockAccent, logMode, logData, onLogUpdate }) {
+  const isWeighted = WEIGHTED_EX.has(ex.id);
+  const isHold = HOLD_EX.has(ex.id);
+  const isLoggable = isWeighted || isHold;
+  const sets = logData?.sets || [];
+  const accentColor = isHold ? "#a78bfa" : T.accent;
+  const borderColor = isHold ? "#a78bfa25" : `${T.accent}25`;
+
+  const addSet = (e) => {
+    e.stopPropagation();
+    const prev = sets[sets.length - 1] || {};
+    onLogUpdate && onLogUpdate({ ...logData, sets: [...sets, { ...prev }] });
+  };
+  const updateSet = (idx, val) => {
+    onLogUpdate && onLogUpdate({ ...logData, sets: sets.map((s, i) => i === idx ? val : s) });
+  };
+  const removeSet = (idx) => {
+    onLogUpdate && onLogUpdate({ ...logData, sets: sets.filter((_, i) => i !== idx) });
+  };
+
+  return (
+    <div style={{
+      background: isOpen ? T.cardHover : T.card,
+      border: `1px solid ${isOpen ? blockAccent + "40" : T.border}`,
+      borderRadius: 12, overflow: "hidden", transition: "all 0.25s",
+    }}>
+      <div onClick={onToggle} style={{
+        padding: "14px 16px", cursor: "pointer",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+      }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 15, fontWeight: 600, color: T.text }}>{ex.ru}</span>
+            {logMode && sets.length > 0 && (
+              <span style={{ fontSize: 10, fontWeight: 700, color: T.green, background: T.greenBg, padding: "1px 7px", borderRadius: 6 }}>
+                {sets.length} подх.
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: 12, color: T.textDim, marginTop: 2, fontFamily: "monospace" }}>{ex.name}</div>
+        </div>
+        <span style={{
+          color: T.textDim, fontSize: 16, transition: "transform 0.25s",
+          transform: isOpen ? "rotate(180deg)" : "none", flexShrink: 0, marginLeft: 8,
+        }}>▾</span>
+      </div>
+
+      {isOpen && (
+        <div style={{ padding: "0 16px 16px" }}>
+
+          {logMode && isLoggable && (
+            <div style={{ background: T.surface, borderRadius: 10, padding: 12, marginBottom: 10, border: `1px solid ${borderColor}`, overflow: "hidden" }}>
+              <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, color: accentColor, fontWeight: 700, marginBottom: 8 }}>
+                {isHold ? "⏱" : "📝"} Подходы
+              </div>
+              {sets.length === 0 && (
+                <div style={{ fontSize: 12, color: T.textDim, textAlign: "center", padding: "6px 0 8px" }}>
+                  Нажмите «+ подход» чтобы начать
+                </div>
+              )}
+              {sets.map((set, idx) => (
+                <SetRow key={idx} idx={idx} set={set} isHold={isHold}
+                  onChange={val => updateSet(idx, val)} onRemove={() => removeSet(idx)} />
+              ))}
+              <button onClick={addSet} style={{
+                width: "100%", marginTop: 4, padding: "7px 0",
+                border: `1px dashed ${accentColor}50`, borderRadius: 8,
+                background: "transparent", color: accentColor,
+                fontSize: 12, fontWeight: 700, cursor: "pointer",
+              }}>+ подход</button>
+            </div>
+          )}
+
+          <div style={{ background: T.surface, borderRadius: 10, padding: 14, marginBottom: 10, borderLeft: `3px solid ${blockAccent}40` }}>
+            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, color: blockAccent, marginBottom: 6, fontWeight: 700 }}>Зачем</div>
+            <div style={{ fontSize: 13, color: T.text, lineHeight: 1.6 }}>{ex.why}</div>
+          </div>
+
+          {ex.startWeight && (
+            <div style={{ background: T.surface, borderRadius: 8, padding: 12, marginBottom: 10, borderLeft: `3px solid ${T.accent}40` }}>
+              <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, color: T.accent, marginBottom: 4, fontWeight: 700 }}>Стартовый вес</div>
+              <div style={{ fontSize: 13, color: T.text, fontWeight: 600 }}>{ex.startWeight}</div>
+              {ex.progression && <div style={{ fontSize: 11, color: T.textDim, marginTop: 4 }}>{ex.progression}</div>}
+            </div>
+          )}
+
+          {ex.muscles && (
+            <div style={{ background: T.surface, borderRadius: 8, padding: 12, marginBottom: 10 }}>
+              <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, color: "#a78bfa", marginBottom: 4, fontWeight: 700 }}>Целевые мышцы</div>
+              <div style={{ fontSize: 12, color: T.text, lineHeight: 1.5 }}>{ex.muscles}</div>
+            </div>
+          )}
+
+          {ex.steps && (
+            <div style={{ background: T.surface, borderRadius: 8, padding: 12, marginBottom: 10 }}>
+              <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, color: T.accent, marginBottom: 6, fontWeight: 700 }}>Техника</div>
+              <div style={{ fontSize: 12, color: T.text, lineHeight: 1.7, whiteSpace: "pre-line" }}>{ex.steps}</div>
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+            {ex.sets && <span style={{ fontSize: 11, background: T.surface, color: T.textMid, padding: "4px 10px", borderRadius: 8, fontFamily: "monospace" }}>{ex.sets}</span>}
+            {ex.tempo && ex.tempo !== "—" && ex.tempo !== "медленно" && ex.tempo !== "удержание" && <span style={{ fontSize: 11, background: T.surface, color: T.textMid, padding: "4px 10px", borderRadius: 8, fontFamily: "monospace" }}>Темп: {ex.tempo}</span>}
+            {ex.rest && ex.rest !== "—" && <span style={{ fontSize: 11, background: T.surface, color: T.textMid, padding: "4px 10px", borderRadius: 8, fontFamily: "monospace" }}>Отдых: {ex.rest}</span>}
+          </div>
+
+          <YouTubeLink query={ex.yt} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WorkoutSection({ workout, sessionLog, onLogUpdate }) {
+  const [openEx, setOpenEx] = useState(null);
+
+  const renderList = (ids, label, color, note) => (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 2, color, fontWeight: 700, marginBottom: 8, paddingLeft: 2 }}>
+        {label}
+      </div>
+      {note && <div style={{ fontSize: 11, color: T.textDim, marginBottom: 8, padding: "6px 10px", background: T.surface, borderRadius: 8 }}>{note}</div>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {ids.map(id => {
+          const ex = findEx(id);
+          if (!ex) return null;
+          const accent = getAccent(findBlock(id));
+          return (
+            <ExCard key={id} ex={ex} blockAccent={accent}
+              isOpen={openEx === id}
+              onToggle={() => setOpenEx(openEx === id ? null : id)}
+              logMode={!!sessionLog}
+              logData={sessionLog ? sessionLog[id] : undefined}
+              onLogUpdate={sessionLog ? (data) => onLogUpdate(id, data) : undefined}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const coreIds = ["forearm-plank", "lying-leg-raise", "dead-bug"];
+  const mainNonCore = workout.main.filter(id => !coreIds.includes(id));
+  const mainCore = workout.main.filter(id => coreIds.includes(id));
+
+  return (
+    <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 16, border: `1px solid ${T.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+        <span style={{ background: T.accent + "20", color: T.accent, padding: "4px 12px", borderRadius: 8, fontSize: 13, fontWeight: 800 }}>
+          ДЕНЬ {workout.day}
+        </span>
+        <span style={{ fontSize: 14, color: T.text, fontWeight: 600 }}>{workout.title}</span>
+      </div>
+      {renderList(workout.warmup, "🔥 Разминка (5–7 мин)", T.yellow)}
+      {renderList(mainNonCore, "💪 Основной блок", T.accent)}
+      {mainCore.length > 0 && renderList(mainCore, "🔥 Кор — суперсет", "#f472b6", "Без отдыха внутри круга · 60 сек между кругами")}
+      {renderList(workout.cooldown, "🧘 Заминка (3–5 мин)", "#a78bfa")}
+    </div>
+  );
+}
+
+/* ─── TRACKER ─── */
+function TrackerInput({ entries, onSave }) {
+  const [vals, setVals] = useState({});
+  const [saved, setSaved] = useState(false);
+  const last = entries.length ? entries[entries.length - 1] : null;
+  const handleSave = () => {
+    const entry = { id: Date.now(), date: new Date().toISOString() };
+    let has = false;
+    TF.forEach(f => { const v = parseFloat(vals[f.k]); if (!isNaN(v)) { entry[f.k] = v; has = true; } });
+    if (!has) return;
+    onSave(entry); setVals({}); setSaved(true); setTimeout(() => setSaved(false), 1500);
+  };
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        {TF.map(f => (
+          <div key={f.k} style={{ background: T.card, borderRadius: 12, padding: "10px 12px", border: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af", marginBottom: 6 }}>{f.i} {f.l} <span style={{ color: T.textDim, fontWeight: 400 }}>{f.u}</span></div>
+            <input type="number" step="0.1" inputMode="decimal" placeholder="—"
+              value={vals[f.k] || ""}
+              onChange={e => setVals(p => ({ ...p, [f.k]: e.target.value }))}
+              style={{ width: "100%", padding: "9px 10px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: 8, color: T.text, fontSize: 16, fontWeight: 700, outline: "none" }} />
+            {last && last[f.k] != null && <div style={{ fontSize: 10, color: T.textDim, marginTop: 3 }}>Прошлое: {last[f.k]} {f.u}</div>}
+          </div>
+        ))}
+      </div>
+      <button onClick={handleSave} style={{
+        width: "100%", padding: 14, marginTop: 14, border: "none", borderRadius: 12,
+        background: saved ? T.green : "linear-gradient(135deg, #f472b6, #fb923c)",
+        color: T.bg, fontSize: 14, fontWeight: 800, cursor: "pointer",
+      }}>{saved ? "✓ Сохранено!" : "Сохранить замеры"}</button>
+    </div>
+  );
+}
+
+function TrackerProgress({ entries }) {
+  if (!entries.length) return (
+    <div style={{ textAlign: "center", padding: "40px 20px", color: T.textDim }}>
+      <div style={{ fontSize: 40, marginBottom: 8 }}>📊</div>
+      <div style={{ fontSize: 14 }}>Пока нет данных</div>
+    </div>
+  );
+  const last = entries[entries.length - 1];
+  const prev = entries.length > 1 ? entries[entries.length - 2] : null;
+  const renderDelta = (cur, prv) => {
+    if (cur == null || prv == null) return null;
+    const d = cur - prv;
+    if (d === 0) return <span style={{ fontSize: 11, color: T.textDim, marginLeft: 6 }}>—</span>;
+    const up = d > 0;
+    return <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 6, padding: "1px 6px", borderRadius: 99, color: up ? T.green : "#f72585", background: up ? "rgba(0,229,160,0.1)" : "rgba(247,37,133,0.1)" }}>{up ? "▲" : "▼"} {Math.abs(d).toFixed(1)}</span>;
+  };
+  return (
+    <div>
+      {TF.map(f => {
+        const v = last[f.k]; if (v == null) return null;
+        return (
+          <div key={f.k} style={{ background: T.card, borderRadius: 12, padding: "12px 14px", border: `1px solid ${T.border}`, marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: T.textDim, marginBottom: 2 }}>{f.i} {f.l}</div>
+            <div style={{ display: "flex", alignItems: "baseline" }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: f.c }}>{v}</span>
+              <span style={{ fontSize: 12, color: T.textDim, marginLeft: 4 }}>{f.u}</span>
+              {renderDelta(v, prev ? prev[f.k] : null)}
+            </div>
+          </div>
+        );
+      })}
+      <div style={{ fontSize: 11, color: T.textDim, textAlign: "center", marginTop: 8 }}>
+        Обновлено: {fmtDate(last.date)}, {fmtTime(last.date)}
+      </div>
+    </div>
+  );
+}
+
+function TrackerHistory({ entries, onDelete, onClear }) {
+  const [confirmClear, setConfirmClear] = useState(false);
+  if (!entries.length) return (
+    <div style={{ textAlign: "center", padding: "40px 20px", color: T.textDim }}>
+      <div style={{ fontSize: 40, marginBottom: 8 }}>📋</div>
+      <div style={{ fontSize: 14 }}>История пуста</div>
+    </div>
+  );
+  return (
+    <div>
+      {[...entries].reverse().map(e => {
+        const tags = TF.filter(f => e[f.k] != null);
+        return (
+          <div key={e.id} style={{ background: T.card, borderRadius: 12, padding: "10px 14px", border: `1px solid ${T.border}`, marginBottom: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <div>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{fmtDate(e.date)}</span>
+                <span style={{ fontSize: 12, color: T.textDim, marginLeft: 6 }}>{fmtTime(e.date)}</span>
+              </div>
+              <button onClick={() => onDelete(e.id)} style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 13 }}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+              {tags.map(f => (
+                <span key={f.k} style={{ fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 6, border: `1px solid ${f.c}33`, color: f.c, background: "rgba(255,255,255,0.03)" }}>
+                  {f.i} {e[f.k]} {f.u}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {!confirmClear ? (
+        <button onClick={() => setConfirmClear(true)} style={{ width: "100%", padding: 12, marginTop: 12, border: `1px solid ${T.border}`, borderRadius: 10, background: "transparent", color: T.red, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          Очистить все данные
+        </button>
+      ) : (
+        <div style={{ marginTop: 12, padding: 14, borderRadius: 10, background: T.redBg, border: `1px solid ${T.red}40` }}>
+          <div style={{ fontSize: 12, color: T.red, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>Удалить все записи замеров?</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setConfirmClear(false)} style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${T.border}`, background: T.surface, color: T.textMid, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Отмена</button>
+            <button onClick={() => { onClear(); setConfirmClear(false); }} style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: T.red, color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Да, удалить</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WorkoutHistoryList({ history, onDelete, onClear }) {
+  const [confirmClear, setConfirmClear] = useState(false);
+  return (
+    <div>
+      {[...history].reverse().map(entry => {
+        const exIds = Object.keys(entry.exercises || {});
+        return (
+          <div key={entry.id} style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 10, border: `1px solid ${T.border}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{fmtDate(entry.date)}</div>
+                <div style={{ fontSize: 11, color: T.textDim }}>{fmtTime(entry.date)}</div>
+              </div>
+              <button onClick={() => onDelete(entry.id)} style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer", fontSize: 13 }}>✕</button>
+            </div>
+            {exIds.length === 0 ? (
+              <div style={{ fontSize: 12, color: T.textDim }}>Нет данных</div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                {exIds.map(exId => {
+                  const ex = findEx(exId);
+                  const d = entry.exercises[exId];
+                  const accent = getAccent(findBlock(exId));
+                  return (
+                    <div key={exId} style={{ background: T.surface, borderRadius: 8, padding: "10px 12px", borderLeft: `3px solid ${accent}50` }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 4 }}>{ex ? ex.ru : exId}</div>
+                      {ex && <div style={{ fontSize: 10, color: T.textDim, fontFamily: "monospace", marginBottom: 6 }}>{ex.name}</div>}
+                      {(d.sets || []).map((set, si) => {
+                        const isHoldSet = set.holdTime != null;
+                        return (
+                          <div key={si} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", borderTop: si > 0 ? `1px solid ${T.border}` : "none" }}>
+                            <div style={{ minWidth: 20, height: 20, borderRadius: "50%", background: (isHoldSet ? "#a78bfa" : accent) + "20", color: isHoldSet ? "#a78bfa" : accent, fontSize: 9, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{si + 1}</div>
+                            {isHoldSet ? (
+                              <span style={{ fontSize: 13, color: "#a78bfa", fontWeight: 700 }}>{set.holdTime} <span style={{ fontSize: 10, color: T.textDim, fontWeight: 400 }}>сек</span></span>
+                            ) : (
+                              <span style={{ fontSize: 13, color: T.text, fontWeight: 600 }}>
+                                {set.weight != null && <span style={{ color: accent, fontWeight: 700 }}>{set.weight} <span style={{ fontSize: 10, color: T.textDim, fontWeight: 400 }}>кг</span></span>}
+                                {set.weight != null && set.reps != null && <span style={{ color: T.textDim, margin: "0 4px" }}>×</span>}
+                                {set.reps != null && <span>{set.reps} <span style={{ fontSize: 10, color: T.textDim, fontWeight: 400 }}>повт.</span></span>}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {!confirmClear ? (
+        <button onClick={() => setConfirmClear(true)} style={{ width: "100%", padding: 12, marginTop: 4, border: `1px solid ${T.border}`, borderRadius: 10, background: "transparent", color: T.red, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          Очистить дневник тренировок
+        </button>
+      ) : (
+        <div style={{ marginTop: 8, padding: 14, borderRadius: 10, background: T.redBg, border: `1px solid ${T.red}40` }}>
+          <div style={{ fontSize: 12, color: T.red, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>Удалить весь дневник?</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setConfirmClear(false)} style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${T.border}`, background: T.surface, color: T.textMid, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Отмена</button>
+            <button onClick={() => { onClear(); setConfirmClear(false); }} style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: T.red, color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Да, удалить</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState("plan");
+  const [phase, setPhase] = useState("phase1");
+  const [block, setBlock] = useState("glutes");
+  const [open, setOpen] = useState(null);
+  const [search, setSearch] = useState("");
+  const [trkEntries, setTrkEntries] = useState([]);
+  const [sessionLog, setSessionLog] = useState({});
+  const [saved, setSaved] = useState(false);
+  const [workoutHistory, setWorkoutHistory] = useState([]);
+  const store = useStore();
+  const loadedRef = useRef(false);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const [trkData, whData, sessData] = await Promise.all([
+        store.get("trk"), store.get("wh"), store.get("sess"),
+      ]);
+      if (!mounted) return;
+      if (trkData && Array.isArray(trkData)) setTrkEntries(trkData);
+      if (whData && Array.isArray(whData)) setWorkoutHistory(whData);
+      if (sessData?.log) setSessionLog(sessData.log);
+      loadedRef.current = true;
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  const saveTrk = useCallback((e) => { setTrkEntries(e); if (loadedRef.current) store.set("trk", e); }, [store]);
+  const saveWh = useCallback((h) => { setWorkoutHistory(h); if (loadedRef.current) store.set("wh", h); }, [store]);
+  const saveSession = useCallback((log) => { if (loadedRef.current) store.set("sess", { log }); }, [store]);
+
+  const updateSessionLog = (exId, data) => {
+    setSessionLog(prev => { const next = { ...prev, [exId]: data }; saveSession(next); return next; });
+  };
+
+  const saveWorkout = () => {
+    const hasData = Object.values(sessionLog).some(d => d.sets && d.sets.length > 0);
+    if (!hasData) return;
+    const entry = { id: Date.now(), date: new Date().toISOString(), exercises: {} };
+    for (const [exId, data] of Object.entries(sessionLog)) {
+      const sets = (data.sets || []).filter(s => s.weight || s.reps || s.holdTime);
+      if (sets.length > 0) {
+        entry.exercises[exId] = {
+          sets: sets.map(s => {
+            const obj = {};
+            const w = parseFloat(s.weight), r = parseFloat(s.reps), h = parseFloat(s.holdTime);
+            if (!isNaN(w)) obj.weight = w;
+            if (!isNaN(r)) obj.reps = r;
+            if (!isNaN(h)) obj.holdTime = h;
+            return obj;
+          })
+        };
+      }
+    }
+    if (!Object.keys(entry.exercises).length) return;
+    saveWh([...workoutHistory, entry]);
+    setSessionLog({}); saveSession({});
+    setSaved(true); setTimeout(() => setSaved(false), 2000);
+  };
+
+  const allExercises = Object.entries(EX).flatMap(([blockId, exs]) => exs.map(ex => ({ ...ex, blockId })));
+  const isSearching = search.trim().length > 0;
+  const filtered = isSearching
+    ? allExercises.filter(ex => ex.name.toLowerCase().includes(search.toLowerCase()) || ex.ru.toLowerCase().includes(search.toLowerCase()))
+    : (EX[block] || []).map(ex => ({ ...ex, blockId: block }));
+
+  const TABS_MAIN = [
+    { id: "plan", label: "План", icon: "📋" },
+    { id: "trk-input", label: "Замеры", icon: "✏️" },
+    { id: "trk-progress", label: "Прогресс", icon: "📊" },
+    { id: "wh-history", label: "Дневник", icon: "🏋️" },
+  ];
+  const TABS_MORE = [
+    { id: "exercises", label: "Упражнения", icon: "💪" },
+    { id: "trk-history", label: "Тело", icon: "📈" },
+    { id: "progression", label: "Прогрессия", icon: "📈" },
+  ];
+  const isMoreTab = TABS_MORE.some(t => t.id === tab);
+
+  return (
+    <div style={{ minHeight: "100vh", background: T.bg, color: T.text, fontFamily: "'Segoe UI', system-ui, sans-serif", paddingBottom: isMoreTab ? 112 : 70 }}>
+      <style>{`
+        @keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 800px; } }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: ${T.border}; border-radius: 3px; }
+        a { text-decoration: none; } a:hover { filter: brightness(1.2); }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+        input[type=number] { -moz-appearance: textfield; }
+      `}</style>
+
+      <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 16px", paddingTop: "max(16px, env(safe-area-inset-top))" }}>
+
+        {/* ПЛАН */}
+        {tab === "plan" && (
+          <div>
+            <div style={{ display: "flex", gap: 6, padding: "14px 0" }}>
+              {Object.entries(PLAN).map(([key, p]) => (
+                <button key={key} onClick={() => setPhase(key)} style={{
+                  flex: 1, padding: "10px 6px", borderRadius: 10, border: "none",
+                  background: phase === key ? T.accent + "18" : T.card,
+                  color: phase === key ? T.accent : T.textMid,
+                  fontSize: 11, fontWeight: 600, cursor: "pointer",
+                  outline: phase === key ? `1px solid ${T.accent}30` : "none",
+                }}>
+                  <div>{p.name}</div>
+                  <div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{p.weeks}</div>
+                </button>
+              ))}
+            </div>
+
+            <div style={{ background: T.accent + "10", border: `1px solid ${T.accent}25`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: T.accent }}>
+              {PLAN[phase].desc}
+            </div>
+
+            {PLAN[phase].workouts.map(w => (
+              <WorkoutSection key={w.day + phase} workout={w} sessionLog={sessionLog} onLogUpdate={updateSessionLog} />
+            ))}
+
+            <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 14, border: `1px solid ${T.border}` }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 12 }}>Завершение тренировки</div>
+              <button onClick={saveWorkout} style={{
+                width: "100%", padding: 14, border: "none", borderRadius: 12,
+                background: saved ? T.green : "linear-gradient(135deg, #f472b6, #fb923c)",
+                color: T.bg, fontSize: 14, fontWeight: 800, cursor: "pointer",
+              }}>{saved ? "✓ Тренировка сохранена!" : "💾 Сохранить тренировку"}</button>
+            </div>
+          </div>
+        )}
+
+        {/* УПРАЖНЕНИЯ */}
+        {tab === "exercises" && (
+          <div>
+            <div style={{ padding: "12px 0 8px" }}>
+              <input type="text" value={search}
+                onChange={e => { setSearch(e.target.value); setOpen(null); }}
+                placeholder="Найти упражнение..."
+                style={{ width: "100%", padding: "9px 14px", borderRadius: 8, background: T.surface, border: `1px solid ${T.border}`, color: T.text, fontSize: 14, outline: "none" }} />
+            </div>
+
+            {!isSearching && (
+              <div style={{ display: "flex", gap: 4, paddingBottom: 10, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                {MUSCLE_GROUPS.map(g => (
+                  <button key={g.id} onClick={() => { setBlock(g.id); setOpen(null); }}
+                    style={{ padding: "7px 12px", borderRadius: 8, border: "none", background: block === g.id ? g.accent + "18" : "transparent", color: block === g.id ? g.accent : T.textDim, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", outline: block === g.id ? `1px solid ${g.accent}30` : "none" }}>
+                    {g.icon} {g.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isSearching ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 24 }}>
+                {(() => {
+                  const allEx = Object.entries(EX).flatMap(([blockId, exs]) => exs.map(ex => ({ ...ex, blockId })));
+                  return allEx
+                    .filter(ex => ex.name.toLowerCase().includes(search.toLowerCase()) || ex.ru.toLowerCase().includes(search.toLowerCase()))
+                    .map(ex => (
+                      <ExCard key={ex.id} ex={ex} blockAccent={getAccent(ex.blockId)}
+                        isOpen={open === ex.id} onToggle={() => setOpen(open === ex.id ? null : ex.id)} />
+                    ));
+                })()}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 24 }}>
+                {(MUSCLE_GROUPS.find(g => g.id === block)?.ids || []).map(id => {
+                  const ex = findEx(id);
+                  if (!ex) return null;
+                  const accent = MUSCLE_GROUPS.find(g => g.id === block)?.accent || T.accent;
+                  return (
+                    <ExCard key={id} ex={ex} blockAccent={accent}
+                      isOpen={open === id} onToggle={() => setOpen(open === id ? null : id)} />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ЗАМЕРЫ */}
+        {tab === "trk-input" && (
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 12 }}>✏️ Замеры тела</div>
+            <TrackerInput entries={trkEntries} onSave={e => saveTrk([...trkEntries, e])} />
+          </div>
+        )}
+
+        {/* ПРОГРЕСС */}
+        {tab === "trk-progress" && (
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 12 }}>📊 Прогресс</div>
+            <TrackerProgress entries={trkEntries} />
+          </div>
+        )}
+
+        {/* ИСТОРИЯ ТЕЛА */}
+        {tab === "trk-history" && (
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 12 }}>📈 История замеров</div>
+            <TrackerHistory entries={trkEntries}
+              onDelete={id => saveTrk(trkEntries.filter(e => e.id !== id))}
+              onClear={() => saveTrk([])} />
+          </div>
+        )}
+
+        {/* ДНЕВНИК */}
+        {tab === "wh-history" && (
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 4 }}>🏋️ Дневник тренировок</div>
+            <div style={{ fontSize: 11, color: T.textDim, marginBottom: 14 }}>
+              {workoutHistory.length ? `${workoutHistory.length} тренировок` : "Сохраняйте тренировки из вкладки «План»"}
+            </div>
+            {workoutHistory.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "40px 20px", color: T.textDim }}>
+                <div style={{ fontSize: 40, marginBottom: 8 }}>📓</div>
+                <div style={{ fontSize: 14 }}>Дневник пуст</div>
+              </div>
+            ) : (
+              <WorkoutHistoryList history={workoutHistory}
+                onDelete={id => saveWh(workoutHistory.filter(e => e.id !== id))}
+                onClear={() => saveWh([])} />
+            )}
+          </div>
+        )}
+
+        {/* ПРОГРЕССИЯ */}
+        {tab === "progression" && (
+          <div style={{ paddingTop: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 14 }}>📈 Правила прогрессии</div>
+
+            {[
+              { weeks: "Недели 1–3", title: "Фаза 1: Техника", color: "#38bdf8",
+                items: ["Закрепить технику, найти рабочие веса", "Темп соблюдать строго (3-1-2, 2-1-3 и т.д.)", "Становая тяга: вес не увеличиваем первые 2 недели", "Тяга в наклоне: начинаем с пустого грифа"] },
+              { weeks: "Недели 4–6", title: "Фаза 2: Объём", color: "#f472b6",
+                items: ["+1 подход к Hip Thrust", "+1 подход к Приседу", "Присед: каждые 2 тренировки при RPE < 6 → +2.5 кг", "Hip Thrust: после 1–2 тренировок → +5 кг (вес растёт быстро)"] },
+              { weeks: "Недели 7+", title: "Фаза 3: Прогрессия", color: "#4ade80",
+                items: ["3×15 с контролем × 2 тренировки подряд → вес +5%", "RPE > 9 два раза подряд → запланируй разгрузочную неделю"] },
+            ].map(p => (
+              <div key={p.weeks} style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 12, border: `1px solid ${T.border}`, borderLeft: `4px solid ${p.color}` }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: p.color, marginBottom: 4 }}>{p.title}</div>
+                <div style={{ fontSize: 11, color: T.textDim, marginBottom: 10 }}>{p.weeks}</div>
+                {p.items.map((item, i) => (
+                  <div key={i} style={{ fontSize: 12, color: T.textMid, lineHeight: 1.6, paddingLeft: 12, position: "relative", marginBottom: 4 }}>
+                    <span style={{ position: "absolute", left: 0, color: p.color }}>·</span>
+                    {item}
+                  </div>
+                ))}
+              </div>
+            ))}
+
+            <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 12, border: `1px solid ${T.border}` }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: T.yellow, marginBottom: 10 }}>⚡ Правило крепатуры</div>
+              {[
+                ["Крепатура 7+/10", "Не добавляй вес на следующей тренировке", T.red],
+                ["Крепатура 3–5/10 + последние повторы легко", "Добавляй вес", T.green],
+                ["RPE > 9 два раза подряд", "Запланируй разгрузочную неделю", T.yellow],
+              ].map(([cond, action, color], i) => (
+                <div key={i} style={{ display: "flex", gap: 10, marginBottom: 10, background: T.surface, borderRadius: 8, padding: "10px 12px" }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 11, color: T.textDim, marginBottom: 2 }}>{cond}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color }}>{action}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* More row */}
+      {isMoreTab && (
+        <div style={{
+          position: "fixed", bottom: "calc(56px + env(safe-area-inset-bottom))", left: 0, right: 0, zIndex: 99,
+          background: T.card, borderTop: `1px solid ${T.border}`,
+          display: "flex", justifyContent: "center",
+        }}>
+          <div style={{ display: "flex", maxWidth: 680, width: "100%" }}>
+            {TABS_MORE.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                style={{ flex: 1, padding: "6px 0", border: "none", background: "transparent", color: tab === t.id ? T.accent : T.textDim, fontSize: 9, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+                <span style={{ fontSize: 16 }}>{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom nav */}
+      <div style={{
+        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 100,
+        background: T.card, borderTop: `1px solid ${T.border}`,
+        display: "flex", justifyContent: "center", padding: "6px 0",
+        paddingBottom: "max(6px, env(safe-area-inset-bottom))",
+      }}>
+        <div style={{ display: "flex", maxWidth: 680, width: "100%" }}>
+          {TABS_MAIN.map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              style={{ flex: 1, padding: "6px 0", border: "none", background: "transparent", color: tab === t.id ? T.accent : T.textDim, fontSize: 9, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+              <span style={{ fontSize: 16 }}>{t.icon}</span>
+              {t.label}
+            </button>
+          ))}
+          <button onClick={() => setTab(isMoreTab ? "plan" : TABS_MORE[0].id)}
+            style={{ flex: 1, padding: "6px 0", border: "none", background: "transparent", color: isMoreTab ? T.accent : T.textDim, fontSize: 9, fontWeight: 600, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+            <span style={{ fontSize: 16 }}>•••</span>
+            Ещё
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
