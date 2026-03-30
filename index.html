@@ -1136,6 +1136,284 @@ function SwimLog({ entries, onSave, onDelete, onClear }) {
   );
 }
 
+function DataTab({ prefix, keys, labels, onImport, findExFn, tfFields }) {
+  const [importStatus, setImportStatus] = useState({});
+  const [exported, setExported] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const getAllData = () => {
+    const data = {};
+    keys.forEach(k => {
+      try {
+        const raw = localStorage.getItem(prefix + k);
+        if (raw) data[k] = JSON.parse(raw);
+      } catch {}
+    });
+    return data;
+  };
+
+  const handleExport = () => {
+    const data = getAllData();
+    if (!Object.keys(data).length) { alert("Нет данных для экспорта"); return; }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `training_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExported(true);
+    setTimeout(() => setExported(false), 2000);
+  };
+
+  const handleImport = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        const status = {};
+        keys.forEach(k => {
+          if (data[k] && Array.isArray(data[k])) {
+            onImport(k, data[k]);
+            status[k] = "ok";
+          } else {
+            status[k] = "skip";
+          }
+        });
+        setImportStatus(status);
+        setTimeout(() => setImportStatus({}), 3000);
+      } catch {
+        alert("Ошибка чтения файла.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const buildReport = () => {
+    const data = getAllData();
+    const lines = [];
+    const now = new Date();
+
+    lines.push("=== ОТЧЁТ О ТРЕНИРОВКАХ ===");
+    lines.push(`Дата отчёта: ${now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`);
+    lines.push("");
+
+    // Body measurements
+    const trk = data["trk"];
+    if (trk && trk.length > 0) {
+      lines.push("── ЗАМЕРЫ ТЕЛА ──");
+      const last = trk[trk.length - 1];
+      const first = trk[0];
+      const prev = trk.length > 1 ? trk[trk.length - 2] : null;
+
+      lines.push(`Всего записей: ${trk.length}`);
+      lines.push(`Период: ${new Date(first.date).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} — ${new Date(last.date).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}`);
+      lines.push("");
+      lines.push("Последние замеры:");
+      tfFields.forEach(f => {
+        if (last[f.k] != null) {
+          let line = `  ${f.l}: ${last[f.k]} ${f.u}`;
+          if (prev && prev[f.k] != null) {
+            const diff = +(last[f.k] - prev[f.k]).toFixed(1);
+            if (diff !== 0) line += ` (${diff > 0 ? "+" : ""}${diff} от прошлого)`;
+          }
+          if (first[f.k] != null && trk.length > 1) {
+            const totalDiff = +(last[f.k] - first[f.k]).toFixed(1);
+            if (totalDiff !== 0) line += ` [итого ${totalDiff > 0 ? "+" : ""}${totalDiff}]`;
+          }
+          lines.push(line);
+        }
+      });
+      lines.push("");
+    }
+
+    // Workout history
+    const wh = data["wh"];
+    if (wh && wh.length > 0) {
+      lines.push("── ДНЕВНИК ТРЕНИРОВОК ──");
+      lines.push(`Всего тренировок: ${wh.length}`);
+      lines.push("");
+
+      // Last 10 workouts
+      const recent = [...wh].reverse().slice(0, 10);
+      recent.forEach(entry => {
+        const d = new Date(entry.date);
+        lines.push(`📅 ${d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}, ${d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`);
+        if (entry.neckPain != null) {
+          lines.push(`  Шея: ${entry.neckPain ? "⚠ был дискомфорт" : "✓ всё в порядке"}`);
+        }
+        const exIds = Object.keys(entry.exercises || {});
+        if (exIds.length > 0) {
+          exIds.forEach(exId => {
+            const ex = findExFn(exId);
+            const exData = entry.exercises[exId];
+            const name = ex ? ex.ru : exId;
+            const sets = (exData.sets || []);
+            if (sets.length === 0) return;
+            const isHold = sets[0].holdTime != null;
+            if (isHold) {
+              const times = sets.map(s => `${s.holdTime}сек`).join(", ");
+              lines.push(`  ${name}: ${times}`);
+            } else {
+              const setsStr = sets.map(s => {
+                const parts = [];
+                if (s.weight != null) parts.push(`${s.weight}кг`);
+                if (s.reps != null) parts.push(`${s.reps}повт`);
+                return parts.join("×");
+              }).filter(Boolean).join(" | ");
+              lines.push(`  ${name}: ${setsStr}`);
+            }
+          });
+        } else {
+          lines.push("  (нет данных по упражнениям)");
+        }
+        lines.push("");
+      });
+
+      if (wh.length > 10) lines.push(`  ...и ещё ${wh.length - 10} тренировок`);
+    }
+
+    // Swim history
+    const swim = data["swim"];
+    if (swim && swim.length > 0) {
+      lines.push("── ПЛАВАНИЕ ──");
+      lines.push(`Всего тренировок: ${swim.length}`);
+      const totalM = swim.reduce((sum, e) => sum + e.rows.reduce((s, r) => s + (r.dist || 0), 0), 0);
+      if (totalM > 0) lines.push(`Общая дистанция: ${(totalM / 1000).toFixed(1)} км`);
+      lines.push("");
+      [...swim].reverse().slice(0, 6).forEach(entry => {
+        const d = new Date(entry.date);
+        lines.push(`📅 ${d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}`);
+        entry.rows.forEach(r => {
+          let row = `  ${r.style === "freestyle" ? "Кроль" : r.style === "breaststroke" ? "Брасс" : r.style === "backstroke" ? "Спина" : r.style === "butterfly" ? "Баттерфляй" : "Комплекс"}`;
+          if (r.dist) row += `: ${r.dist}м`;
+          if (r.time) row += `, ${r.time} мин`;
+          if (r.note) row += ` — ${r.note}`;
+          lines.push(row);
+        });
+        lines.push("");
+      });
+    }
+
+    lines.push("=== КОНЕЦ ОТЧЁТА ===");
+    return lines.join("\n");
+  };
+
+  const handleCopyReport = () => {
+    const report = buildReport();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(report).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      });
+    } else {
+      // Fallback
+      const ta = document.createElement("textarea");
+      ta.value = report;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  const getSizes = () => keys.map(k => {
+    try {
+      const raw = localStorage.getItem(prefix + k);
+      if (!raw) return { k, count: 0 };
+      const parsed = JSON.parse(raw);
+      return { k, count: Array.isArray(parsed) ? parsed.length : 1 };
+    } catch { return { k, count: 0 }; }
+  });
+  const sizes = getSizes();
+
+  return (
+    <div style={{ paddingTop: 14 }}>
+      <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 4 }}>💾 Данные</div>
+      <div style={{ fontSize: 11, color: T.textDim, marginBottom: 16 }}>Резервная копия, восстановление и отчёт для тренера</div>
+
+      {/* Summary */}
+      <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 14, border: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 10 }}>Текущие данные</div>
+        {sizes.map(({ k, count }) => (
+          <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: `1px solid ${T.border}` }}>
+            <span style={{ fontSize: 13, color: T.textMid }}>{labels[k] || k}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: count > 0 ? T.green : T.textDim }}>
+              {count > 0 ? `${count} записей` : "пусто"}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Report for trainer */}
+      <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 14, border: `1px solid ${T.accent}30` }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.accent, marginBottom: 6 }}>🤖 Отчёт для тренера</div>
+        <div style={{ fontSize: 12, color: T.textDim, marginBottom: 12, lineHeight: 1.6 }}>
+          Формирует текстовый отчёт с замерами и дневником тренировок. Скопируйте и вставьте в чат с вашим AI-тренером.
+        </div>
+        <button onClick={handleCopyReport} style={{
+          width: "100%", padding: 13, border: "none", borderRadius: 10,
+          background: copied ? T.green : `linear-gradient(135deg, ${T.accent}, ${T.accentDim || "#9d174d"})`,
+          color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", transition: "background 0.3s",
+        }}>
+          {copied ? "✓ Скопировано! Вставьте в чат" : "📋 Скопировать отчёт"}
+        </button>
+      </div>
+
+      {/* Export */}
+      <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 14, border: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 6 }}>📤 Резервная копия (JSON)</div>
+        <div style={{ fontSize: 12, color: T.textDim, marginBottom: 12, lineHeight: 1.6 }}>
+          Полная копия всех данных. Храните в облаке — позволит восстановить данные на любом устройстве.
+        </div>
+        <button onClick={handleExport} style={{
+          width: "100%", padding: 13, border: "none", borderRadius: 10,
+          background: exported ? T.green : "linear-gradient(135deg, #38bdf8, #0ea5e9)",
+          color: T.bg, fontSize: 14, fontWeight: 800, cursor: "pointer",
+        }}>
+          {exported ? "✓ Файл скачан!" : "Скачать резервную копию"}
+        </button>
+      </div>
+
+      {/* Import */}
+      <div style={{ background: T.card, borderRadius: 14, padding: 16, marginBottom: 14, border: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 6 }}>📥 Восстановить из копии</div>
+        <div style={{ fontSize: 12, color: T.textDim, marginBottom: 12, lineHeight: 1.6 }}>
+          Текущие данные будут заменены данными из файла.
+        </div>
+        {Object.keys(importStatus).length > 0 && (
+          <div style={{ background: T.greenBg, border: `1px solid ${T.green}30`, borderRadius: 8, padding: 10, marginBottom: 10 }}>
+            {keys.map(k => (
+              <div key={k} style={{ fontSize: 12, color: importStatus[k] === "ok" ? T.green : T.textDim, marginBottom: 2 }}>
+                {importStatus[k] === "ok" ? "✓" : "—"} {labels[k] || k}: {importStatus[k] === "ok" ? "восстановлено" : "не найдено"}
+              </div>
+            ))}
+          </div>
+        )}
+        <label style={{ display: "block", width: "100%", padding: 13, borderRadius: 10, textAlign: "center", border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+          Выбрать файл резервной копии
+          <input type="file" accept=".json" onChange={handleImport} style={{ display: "none" }} />
+        </label>
+      </div>
+
+      <div style={{ background: T.surface, borderRadius: 10, padding: 12, border: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 11, color: T.textDim, lineHeight: 1.7 }}>
+          💡 Делайте резервную копию раз в 2–4 недели или перед обновлением приложения. Данные хранятся только в браузере на этом устройстве.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 function WorkoutHistoryList({ history, onDelete, onClear }) {
   const [confirmClear, setConfirmClear] = useState(false);
   return (
@@ -1390,6 +1668,7 @@ function App() {
     { id: "exercises", label: "Упражнения", icon: "💪" },
     { id: "safety", label: "Безопасность", icon: "🛡" },
     { id: "trk-history", label: "Тело", icon: "📈" },
+    { id: "data", label: "Данные", icon: "💾" },
   ];
   const ALL_TABS = [...TABS_MAIN, ...TABS_MORE];
   const isMoreTab = TABS_MORE.some(t => t.id === tab);
@@ -1654,6 +1933,21 @@ function App() {
             onSave={addSwimEntry}
             onDelete={deleteSwimEntry}
             onClear={clearSwimHistory}
+          />
+        )}
+
+        {tab === "data" && (
+          <DataTab
+            prefix="ta_"
+            keys={["trk", "wh", "swim"]}
+            labels={{ trk: "Замеры тела", wh: "Дневник тренировок", swim: "Плавание" }}
+            findExFn={findEx}
+            tfFields={TF}
+            onImport={(key, val) => {
+              if (key === "trk") saveTrk(val);
+              else if (key === "wh") saveWh(val);
+              else if (key === "swim") saveSwim(val);
+            }}
           />
         )}
 
